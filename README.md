@@ -7,6 +7,8 @@ Aplicação web em **Flask** que corrige listas de exercícios de programação 
 **Idealizadores:** Orlando Saraiva Jr e Jorge Falcão, servidores da Unesp.
 **Contexto:** Projeto Final do curso de IA (Unesp, 2026) – Trilha Técnico-Administrativa (apoio à rotina de ensino).
 
+🎥 **Vídeo de apresentação do projeto:** [youtu.be/ZlRo8LvMp-0](https://youtu.be/ZlRo8LvMp-0)
+
 ---
 
 ## 1. Contexto e problema
