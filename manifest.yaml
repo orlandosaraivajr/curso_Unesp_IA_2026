@@ -1,0 +1,44 @@
+# Manifesto de execução do Corretor Automático de Exercícios
+projeto: corretor-automatico-exercicios
+versao: 0.1.0
+autores: [Orlando Saraiva Jr, Jorge Falcão]
+licenca_dados: apenas dados fictícios no repositório
+
+ambiente:
+  python: ">=3.10"
+  dependencias: requirements.txt
+  ferramentas_sistema:
+    - gcc   # usado apenas com -fsyntax-only; o código dos alunos nunca é executado
+
+execucao:
+  aplicacao_web: flask --app app run
+  testes: pytest
+  validacao_gabarito: python scripts/validar_gabarito.py --saida tarefas_corrigidas.pdf
+
+entradas:
+  - lista_exercício.pdf        # enunciados, blocos "Exercício N"
+  - criterios_avaliação.pdf    # critérios, blocos "Exercício N" com linhas "nota - descrição"
+  - tarefas_entregues.pdf      # uma página por exercício, cabeçalho "Aluno NN" + "Exercício N"
+saidas:
+  - tarefas_corrigidas.pdf     # folhas originais + faixa de correção + página de resumo
+  - notas.csv                  # separador ';', vírgula decimal
+
+ia:
+  provedor: OpenRouter
+  endpoint: https://openrouter.ai/api/v1/chat/completions
+  modelo: "${OPENROUTER_MODEL}"   # registre aqui o id usado nas validações
+  temperatura: 0
+  tentativas_por_folha: 2
+  chamadas_paralelas: 4
+  treinamento_de_modelo: nenhum
+  dados_enviados: enunciado, critério, resultado do gcc e código (sem identificação do aluno)
+
+variaveis_de_ambiente:
+  OPENROUTER_API_KEY: obrigatória para o modo com IA
+  OPENROUTER_MODEL: obrigatória para o modo com IA
+  FLASK_SECRET_KEY: opcional (gerada aleatoriamente se ausente)
+  CORRETOR_PASTA_TRABALHO: opcional (padrão: <tmp>/corretor_jobs)
+
+privacidade:
+  retencao_arquivos: excluídos ao concluir ou após 1 hora
+  lista_e_criterios: excluídos logo após a avaliação

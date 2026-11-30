@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Corretor Automático de Exercícios{% endblock %}</title>
+  <style>
+    :root { --cor: #1f4e79; --erro: #b3261e; --borda: #d0d7de; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1b1b1b; background: #f6f8fa; }
+    header { background: var(--cor); color: #fff; padding: 14px 24px; }
+    header a { color: #fff; text-decoration: none; font-weight: 600; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    .cartao { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin: 12px 0 4px; }
+    button, .botao { background: var(--cor); color: #fff; border: 0; border-radius: 6px;
+      padding: 10px 18px; font-size: 15px; cursor: pointer; text-decoration: none; display: inline-block; }
+    .botao.secundario { background: #fff; color: var(--cor); border: 1px solid var(--cor); }
+    .alerta { background: #fdecea; color: var(--erro); border: 1px solid #f5c2bd; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; }
+    .aviso { background: #fff8e1; border: 1px solid #f0d78c; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid var(--borda); padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #eef2f6; }
+    textarea { width: 100%; min-height: 60px; font: inherit; }
+    pre { background: #f6f8fa; padding: 8px; overflow-x: auto; font-size: 12px; }
+    .pequeno { font-size: 12px; color: #555; }
+    .revisar { color: var(--erro); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header><a href="{{ url_for('index') }}">Corretor Automático de Exercícios</a></header>
+  <main>
+    {% for msg in get_flashed_messages() %}<div class="alerta">{{ msg }}</div>{% endfor %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</body>
+</html>

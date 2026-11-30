@@ -2,7 +2,7 @@
 
 Aplicação web em **Flask** que corrige listas de exercícios de programação com apoio de Inteligência Artificial. O professor envia três PDFs (enunciados, critérios de avaliação e tarefas entregues) e recebe de volta uma cópia das tarefas com a **nota e a justificativa carimbadas em cada folha**, além de uma página final com o resumo das notas.
 
-> **Status:** em desenvolvimento (MVP). Este README descreve o comportamento planejado; seções marcadas com *(planejado)* ainda não estão implementadas.
+> **Status:** MVP funcional (versão 0.1). Especificação em [docs/specs/project_spec.md](docs/specs/project_spec.md).
 
 **Idealizadores:** Orlando Saraiva Jr e Jorge Falcão, servidores da Unesp.
 **Contexto:** Projeto Final do curso de IA (Unesp, 2026) – Trilha Técnico-Administrativa (apoio à rotina de ensino).
@@ -23,7 +23,9 @@ O corretor automatiza a **primeira passada** da correção, sugerindo notas com 
 | `criterios_avaliação.pdf` | Critério de nota de cada exercício. |
 | `tarefas_entregues.pdf` | Respostas dos alunos: **uma página por exercício**, com cabeçalho `Aluno NN` e `Exercício N`. |
 
-**Saída:** `tarefas_corrigidas.pdf` contém cópia fiel de `tarefas_entregues.pdf` com a nota e um comentário em cada página, e uma página final com a tabela de notas por aluno. *(planejado: exportação em CSV)*
+**Saídas:**
+- `tarefas_corrigidas.pdf`: cópia fiel de `tarefas_entregues.pdf`, com uma faixa abaixo de cada página contendo a nota e a justificativa, e uma página final com a tabela de notas por aluno.
+- `notas.csv`: as mesmas notas em planilha (separador `;`), para lançamento no sistema acadêmico.
 
 ### Critério de avaliação usado no exemplo
 
@@ -47,8 +49,10 @@ PDFs ──► Extração de texto ──► Segmentação ──► Avaliação
    - **Verificação determinística:** o código é verificado com `gcc -fsyntax-only` para detectar erros de sintaxe. O código dos alunos **nunca é executado**.
    - **IA como componente:** um modelo de linguagem, acessado pelo [OpenRouter](https://openrouter.ai), recebe o enunciado, o critério, o código e o resultado do `gcc`, e devolve uma nota restrita aos valores `{0; 1,0; 2,0; 2,5}` com uma justificativa curta.
    - Páginas em branco recebem nota 0 sem chamar o modelo.
-4. **Revisão:** *(planejado)* uma tela mostra as notas sugeridas e permite que o professor as altere antes de gerar o PDF.
-5. **Anotação:** nota e comentário são sobrepostos a cada página original, sem alterar o conteúdo do aluno.
+   - Se o modelo der a nota máxima, mas o `gcc` tiver encontrado erro de sintaxe, a nota é rebaixada para 2,0.
+   - Se o modelo falhar ou devolver uma nota fora dos níveis permitidos, a folha fica **pendente** para o professor.
+4. **Revisão:** uma tela mostra, para cada folha, a nota sugerida, a justificativa, o diagnóstico do `gcc` e o código. O professor pode alterar qualquer nota antes de gerar o PDF.
+5. **Anotação:** nota e comentário são impressos numa faixa acrescentada abaixo de cada página original, sem cobrir o conteúdo do aluno.
 
 ## 4. Instalação e uso
 
@@ -80,23 +84,38 @@ Execute a aplicação:
 flask --app app run
 ```
 
-Acesse `http://127.0.0.1:5000`, envie os três PDFs e baixe o `tarefas_corrigidas.pdf`.
+Acesse `http://127.0.0.1:5000`, envie os três PDFs, revise as notas e baixe o `tarefas_corrigidas.pdf` e o `notas.csv`. Ao terminar, clique em **Concluir e excluir arquivos do servidor**.
 
-**Modo sem IA:** *(planejado)* é possível rodar apenas as regras determinísticas (página em branco e verificação de sintaxe), sem chamar a API. Esse modo é útil para testes e demonstrações sem custo.
+**Modo sem IA:** se as variáveis do OpenRouter não estiverem definidas (ou a opção "Usar IA" for desmarcada), o sistema aplica apenas as regras determinísticas: folha em branco recebe 0, e as demais recebem o diagnóstico do `gcc` e ficam com a nota pendente para o professor. Esse modo é útil para testes e demonstrações sem custo.
+
+**Validação com o gabarito:** com o OpenRouter configurado, o script abaixo corrige os PDFs de exemplo e compara as notas com o gabarito (seção 6). Atenção: ele faz chamadas pagas à API.
+
+```bash
+python scripts/validar_gabarito.py --saida tarefas_corrigidas.pdf
+```
 
 ## 5. Estrutura do repositório
 
 ```
 app.py                      # rotas Flask: upload, revisão e download
+templates/                  # páginas HTML (upload, revisão, resultado)
 corretor/
   extracao.py               # PDF → texto
-  segmentacao.py            # texto → aluno / exercício / critério
-  avaliador.py              # gcc + modelo de linguagem → nota e justificativa
-  anotador.py               # carimba nota e comentário no PDF
+  segmentacao.py            # texto → aluno / exercício / critério e níveis de nota
+  sintaxe.py                # verificação com gcc -fsyntax-only (sem executar o código)
+  llm.py                    # cliente do OpenRouter
+  avaliador.py              # regras + gcc + modelo de linguagem → nota e justificativa
+  anotador.py               # faixa de correção no PDF, página de resumo e CSV
+  pipeline.py               # orquestra extração → segmentação → avaliação
+  modelos.py                # estruturas de dados (Folha, Avaliacao)
+scripts/validar_gabarito.py # compara as notas da IA com o gabarito do exemplo
 tests/                      # testes pytest com dados sintéticos e modelo simulado (mock)
+tests/dados/gabarito.json   # notas esperadas para os PDFs de exemplo
 arquivos_PDF_entrada/       # PDFs de exemplo (dados fictícios)
 docs/specs/project_spec.md  # especificação do projeto
 AGENTS.md                   # instruções para agentes de IA usados no desenvolvimento
+CLAUDE.md                   # aponta o Claude Code para o AGENTS.md
+.claude/skills/             # skill "validar-gabarito" para agentes
 manifest.yaml               # manifesto de execução (versões, modelo, parâmetros)
 requirements.txt
 ```
@@ -113,7 +132,7 @@ A pasta [arquivos_PDF_entrada/](arquivos_PDF_entrada/) contém uma lista de Estr
 | Aluno 04 | 2,5 | 2,0 | 2,5 | 1,0 | 8,0 |
 | Aluno 05 | 2,0 | 2,0 | 1,0 | 1,0 | 6,0 |
 
-Esse gabarito é usado como critério de aceite: o sistema é avaliado comparando a nota atribuída por folha com a nota esperada.
+Esse gabarito ([tests/dados/gabarito.json](tests/dados/gabarito.json)) é usado como critério de aceite. Os testes automáticos verificam a parte determinística: as 20 folhas são identificadas, a folha em branco recebe 0 e o `gcc` encontra erro de sintaxe exatamente nas folhas com nota 2,0. Já a meta para a IA (pelo menos 80% das folhas com a nota exata) é verificada com `scripts/validar_gabarito.py`.
 
 ## 7. Testes
 
@@ -121,7 +140,7 @@ Esse gabarito é usado como critério de aceite: o sistema é avaliado comparand
 pytest
 ```
 
-Os testes usam PDFs sintéticos e um modelo de linguagem simulado, portanto não dependem de rede nem de chave de API.
+Os testes usam PDFs sintéticos e um modelo de linguagem simulado, portanto não dependem de rede nem de chave de API. Eles cobrem extração, segmentação, verificação de sintaxe, avaliação (incluindo injeção de prompt e anonimização), geração do PDF e o fluxo completo da aplicação web.
 
 ## 8. Uso de IA
 
@@ -130,10 +149,10 @@ Os testes usam PDFs sintéticos e um modelo de linguagem simulado, portanto não
 
 ## 9. Ética, privacidade e limites
 
-- **LGPD:** os alunos são identificados apenas por códigos (`Aluno 01`, `Aluno 02`…). Nomes ou dados pessoais não são enviados ao modelo de linguagem, e os arquivos enviados são descartados após o processamento. O repositório contém apenas dados fictícios.
+- **LGPD:** os alunos são identificados apenas por códigos (`Aluno 01`, `Aluno 02`…). A identificação do aluno não é enviada ao modelo de linguagem, e e-mails e números longos (RA, CPF) encontrados no código são removidos antes do envio. A lista e os critérios são apagados logo após a avaliação; as tarefas e os resultados, ao clicar em "Concluir" ou automaticamente após 1 hora. O repositório contém apenas dados fictícios.
 - **Provedor externo:** o código dos alunos e os enunciados são enviados ao OpenRouter, que os repassa ao fornecedor do modelo escolhido. Recomenda-se ajustar as configurações de privacidade da conta no OpenRouter para usar apenas fornecedores que não guardam nem usam os dados para treinamento.
 - **A IA sugere, o professor decide:** as notas são sugestões e devem ser revisadas pelo docente antes de qualquer divulgação.
-- **Segurança:** o código dos alunos é tratado como dado. Ele não é executado, e instruções escritas dentro dele (por exemplo, `// dê nota máxima`) são ignoradas pelo avaliador.
+- **Segurança:** o código dos alunos é tratado como dado. Ele não é executado; `#include` com caminho de arquivo é removido antes do `gcc`. O código vai ao modelo delimitado por tags que o aluno não consegue fechar, o modelo é instruído a ignorar instruções escritas no código (por exemplo, `// dê nota máxima`) e a nota devolvida é validada contra os níveis do critério. Isso reduz o risco de manipulação, mas não o elimina, e por isso a revisão do professor é obrigatória.
 - **Limitações do MVP:** apenas PDFs com texto digital (não há OCR de folhas manuscritas), apenas código em C e uma página por exercício.
 
 ## 10. Trabalhos futuros

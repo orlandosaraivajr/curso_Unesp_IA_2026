@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="cartao">
+  <h2>Nova correção</h2>
+  <p>Envie os três PDFs. As tarefas devem ter uma página por exercício, com o cabeçalho
+     <code>Aluno NN</code> e <code>Exercício N</code>.</p>
+  <form method="post" action="{{ url_for('corrigir') }}" enctype="multipart/form-data">
+    {% for campo, rotulo in campos.items() %}
+      <label for="{{ campo }}">{{ rotulo }} (PDF)</label>
+      <input type="file" id="{{ campo }}" name="{{ campo }}" accept="application/pdf" required>
+    {% endfor %}
+    <label>
+      <input type="checkbox" name="usar_ia" {% if ia_ok %}checked{% else %}disabled{% endif %}>
+      Usar IA (OpenRouter{% if modelo %} – {{ modelo }}{% endif %})
+    </label>
+    {% if not ia_ok %}
+      <p class="pequeno">IA desativada: defina <code>OPENROUTER_API_KEY</code> e
+         <code>OPENROUTER_MODEL</code>. No modo sem IA, o sistema detecta folhas em branco e
+         erros de sintaxe, e o professor atribui as notas.</p>
+    {% endif %}
+    <p><button type="submit">Corrigir</button></p>
+  </form>
+</div>
+<div class="aviso pequeno">
+  As notas geradas são <strong>sugestões</strong> e devem ser revisadas pelo professor.
+  O código dos alunos não é executado. Com a IA ativada, o código e os enunciados são enviados ao
+  OpenRouter, sem a identificação dos alunos.
+</div>
+{% endblock %}

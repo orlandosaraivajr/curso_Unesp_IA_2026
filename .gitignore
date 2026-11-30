@@ -1,0 +1,15 @@
+# Ambiente
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Segredos (nunca versionar chaves de API)
+.env
+*.key
+
+# Saídas e arquivos temporários
+tarefas_corrigidas.pdf
+notas.csv
+corretor_jobs/
+.~lock.*#

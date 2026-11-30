@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="cartao">
+  <h2>Revisão das notas</h2>
+  <p>Modo de avaliação: <strong>{{ dados.modo }}</strong>. Confira cada nota, altere o que for
+     necessário e gere o PDF corrigido. Notas deixadas como "pendente" aparecem como "—" no PDF.</p>
+  <form method="post">
+    <table>
+      <tr><th>Aluno</th><th>Ex.</th><th>Nota</th><th>Justificativa</th></tr>
+      {% for a in avaliacoes %}
+      {% set niveis = dados.niveis[a.exercicio|string] %}
+      <tr>
+        <td>{{ a.aluno }}<div class="pequeno">pág. {{ a.pagina + 1 }}</div></td>
+        <td>{{ a.exercicio }}</td>
+        <td>
+          <select name="nota_{{ a.pagina }}">
+            <option value="" {% if a.nota is none %}selected{% endif %}>pendente</option>
+            {% for n in niveis %}
+              <option value="{{ n }}" {% if a.nota == n %}selected{% endif %}>{{ n|nota }}</option>
+            {% endfor %}
+          </select>
+          {% if a.precisa_revisao %}<div class="revisar">revisar</div>{% endif %}
+        </td>
+        <td>
+          <textarea name="justificativa_{{ a.pagina }}">{{ a.justificativa }}</textarea>
+          <div class="pequeno">origem: {{ a.origem }}{% if a.sintaxe %} · {{ a.sintaxe }}{% endif %}</div>
+          <details><summary class="pequeno">ver código</summary>
+            <pre>{{ dados.codigos.get(a.pagina|string, "") or "(em branco)" }}</pre></details>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p><button type="submit">Gerar PDF corrigido</button></p>
+  </form>
+</div>
+{% endblock %}

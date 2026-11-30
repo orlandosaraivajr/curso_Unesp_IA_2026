@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="cartao">
+  <h2>Correção pronta</h2>
+  {% if pendentes %}
+    <div class="aviso">{{ pendentes }} folha(s) ainda sem nota (pendente).</div>
+  {% endif %}
+  <table>
+    <tr><th>Aluno</th><th>Total</th></tr>
+    {% for aluno, info in totais.items() %}
+      <tr><td>{{ aluno }}</td><td>{{ info.total|nota }} / {{ info.maximo|nota }}</td></tr>
+    {% endfor %}
+  </table>
+  <p>
+    <a class="botao" href="{{ url_for('download', job=job, tipo='pdf') }}">Baixar tarefas_corrigidas.pdf</a>
+    <a class="botao secundario" href="{{ url_for('download', job=job, tipo='csv') }}">Baixar notas.csv</a>
+    <a class="botao secundario" href="{{ url_for('revisao', job=job) }}">Voltar à revisão</a>
+  </p>
+  <form method="post" action="{{ url_for('excluir', job=job) }}">
+    <button type="submit">Concluir e excluir arquivos do servidor</button>
+  </form>
+</div>
+{% endblock %}
